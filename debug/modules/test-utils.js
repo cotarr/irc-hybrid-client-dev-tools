@@ -4,6 +4,13 @@
 // -----------------------------------------------------------
 'use-strict';
 
+const crypto = require('node:crypto');
+const {
+  // testEnv,
+  config
+  // servers
+} = require('./import-config.js');
+
 /**
  * Log the fetch request from each test
  * @param {Object} chain - Chain object for pass data down a chain of promises
@@ -169,6 +176,16 @@ exports.showJwtMetaData = (chain) => {
       console.log('-----------------------------------------------');
     }
   }
+};
+
+/**
+ * Generate a random CSRF token in csrf-sync format at default length
+ * @returns {string} containing 128 byte CSRF token hex encoded
+ */
+exports.generateRandomCsrfToken = () => {
+  const size = config.server.csrfTokenLengthBytes;
+  const newToken = crypto.randomBytes(size).toString("hex");
+  return newToken;
 };
 
 /**

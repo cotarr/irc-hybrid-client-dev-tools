@@ -9,14 +9,6 @@
 const assert = require('node:assert');
 const fs = require('node:fs');
 
-// From csurf v1.14.1
-// const Tokens = require('../../irc-hybrid-client/node_modules/@dr.pogodin/csurf/tokens.js');
-// const tokens = new Tokens({});
-
-// Updated imports to address csurf 1.16.4
-const Tokens = require("../../irc-hybrid-client/node_modules/@dr.pogodin/csurf/build/cjs/tokens")
-const tokens = new Tokens.default({});
-
 if (!fs.existsSync('./package.json')) {
   console.log('Must be run from repository base folder as: node debug/user-auth-login.js');
   process.exit(1);
@@ -43,9 +35,10 @@ const managedFetch = require('./modules/managed-fetch').managedFetch;
 const {
   logRequest,
   showChain,
-  showHardError
+  showHardError,
   // showJwtToken,
-  // showJwtMetaData
+  // showJwtMetaData,
+  generateRandomCsrfToken,
   // check404PossibleVhostError
 } = require('./modules/test-utils');
 
@@ -304,8 +297,6 @@ setup(chainObj)
     return Promise.resolve(chain);
   })
 
-
-
   // -------------------------------
   // 200 GET /login - Get new nonce and CSRF token
   // -------------------------------
@@ -389,6 +380,10 @@ setup(chainObj)
     chain.requestFetchURL = encodeURI(testEnv.ircWebURL + '/login');
     chain.parsedCsrfToken = null;
     chain.parsedLoginNonce = null;
+    // No logout, submitting valid cookie here will 302 redirect
+    chain.currentSessionCookie = null;
+    chain.currentSessionCookieExpires = null;
+
     return Promise.resolve(chain);
   })
   .then((chain) => managedFetch(chain))
@@ -599,8 +594,8 @@ setup(chainObj)
     chain.requestBody = {
       user: testEnv.localUsername,
       password: testEnv.localPassword,
-      // This created a token using different signature key
-      _csrf: tokens.create('abcdefghijklmnop')
+      // This is a random generated token that will not match
+      _csrf: generateRandomCsrfToken()
     };
     return Promise.resolve(chain);
   })

@@ -20,7 +20,8 @@ export SERVER_PID_FILENAME="$PID_FILENAME"
 # Used to log script failure when exit code not 0
 LOG_DATE=$(date +%s)
 LOG_FILENAME="$PID_DIR/irc-hybrid-client_runner_log_$LOG_DATE.txt"
-echo "Script debug/runner.sh error log" > $LOG_FILENAME
+echo "Script debug/runner.sh error log"  > $LOG_FILENAME
+echo "Node Version: $(node -v)"         >> $LOG_FILENAME
 echo "Date: $(date --rfc-3339=seconds)" >> $LOG_FILENAME
 echo >> $LOG_FILENAME
 
