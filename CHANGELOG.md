@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v3.0.16](https://github.com/cotarr/irc-hybrid-client-dev-tools/releases/tag/v3.0.16) 2026-11-04
+
+- Bump minimatch@11.0.4 to clear npm audit warning
+- Npm dependency major revision update gulp-html-minifier-terser@8.0.0
+- Npm dependency major revision update  del@9.0.1
+- Confirm gulp reproduces same source to minified bundled deployment image.
+
 ## [v3.0.15](https://github.com/cotarr/irc-hybrid-client-dev-tools/releases/tag/v3.0.15) 2026-11-01
 
 - To support irc-hybrid-client 2.2.12 which replaced CSRF middleware with `csrf-sync` middleware. Tests were refactored to accommodate the alternate middleware.
