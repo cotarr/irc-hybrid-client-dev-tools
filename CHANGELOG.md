@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v3.0.17](https://github.com/cotarr/irc-hybrid-client-dev-tools/releases/tag/v3.0.17) 2026-11-08
+
+Update tests to include socks5 proxy test:
+
+- Refactor debug/basic-functions.js to connect two ways using both direct connection to IRC server, and socks5 proxy server between irc-hybrid-client and the IRC server.
+- Add testing variable TESTENV_COOKIE_REQ_EXP_TEST so that debug/cookie-tests.js will always require cookie expiration testing, else throw an error.
+
 ## [v3.0.16](https://github.com/cotarr/irc-hybrid-client-dev-tools/releases/tag/v3.0.16) 2026-11-04
 
 - Bump minimatch@11.0.4 to clear npm audit warning

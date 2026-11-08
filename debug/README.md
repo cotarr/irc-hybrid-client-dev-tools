@@ -131,6 +131,11 @@ TESTENV_IRC_NICKNAME=debug-nick
 TESTENV_IRC_REALNAME=test
 TESTENV_IRC_CONNECTMODE="+i"
 TESTENV_IRC_CHANNEL="#test"
+TESTENV_COOKIE_REQ_EXP_TEST="yes"
+TESTENV_SOCKS5_REQUIRE_TEST="yes"
+TESTENV_SOCKS5_SERVERINDEX=1
+TESTENV_SOCKS5_DIRECT_HOST="192.168.1.100"
+TESTENV_SOCKS5_PROXY_HOST="10.0.1.100"
 ```
 
 ## Sample output from a Debug Test Script
@@ -361,9 +366,58 @@ Test: 100 GET /irc/webclient.html (validate HTTP response headers)
 
 ### basic-functions.js
 
-This script will execute an IRC network connect.
+This script will execute an IRC network connection, both direct and via proxy.
 
-Warning: These test will connect to an actual IRC server. To avoid getting k-lined on a major IRC network, these tests should be run on a dedicated development IRC server.
+Warning: These test will connect to an actual IRC server.
+To avoid getting k-lined on a major IRC network,
+these tests should be run on a dedicated development IRC server.
+
+First, this script will connect directly to the IRC server (without proxy) using
+the server definition index defined in TESTENV_IRC_SERVERINDEX.
+For example:
+
+```sh
+TESTENV_IRC_SERVERINDEX=0
+```
+
+Testing with a socks5 proxy connection is optional. If the .env file contains
+setting `IRC_ENABLE_SOCKS5_PROXY=true`, the script will attempt to
+test both direct and via proxy. If `IRC_ENABLE_SOCKS5_PROXY=false` the socks5
+proxy tests will be skipped without error.
+
+To test the socks5 proxy feature, the server list must contain two different
+server definitions, one using a direct connection (`proxy: false`) and the second using
+a socks5 proxy connection (`proxy: true`).
+
+The socks5 proxy test will use the server definition index defined in TESTENV_SOCKS5_SERVERINDEX.
+For example:
+
+```sh
+TESTENV_IRC_SERVERINDEX=0
+TESTENV_SOCKS5_SERVERINDEX=1
+```
+
+In both cases, irc-hybrid-client will obtain it's host from the IRC server.
+For example: "nick!~user@10.0.1.100". In this case the host would be "10.0.1.100".
+In order to properly identify the difference between direct and proxy connection,
+both the direct connect host and socks5 proxy host must match the predefined
+host/address values in the .env or environment variables.
+For example:
+
+```sh
+TESTENV_SOCKS5_DIRECT_HOST="192.168.1.100"
+TESTENV_SOCKS5_PROXY_HOST="10.0.1.100"
+```
+
+To enforce mandatory socks5 proxy testing, otherwise throwing an error, set:
+
+```bash
+TESTENV_SOCKS5_REQUIRE_TEST="yes"
+```
+
+Socks5 proxy testing is currently done using the Debian apt package "microsocks".
+In order for this test to work properly, a socks5 proxy server must be running on the local
+network and be accessible with appropriate firewall rules.
 
 ```txt
 Test: 10 GET /status (server is running)
@@ -374,7 +428,12 @@ Test: 100 GET /secure (confirm authorized)
 Test: 101 GET /userinfo (web login user matches)
 Test: 102 POST /irc/server (server index set for test)
 Test: 103 POST /irc/connect (connect to IRC at specified index)
-Test: 105 GET /irc/getircstate
+Test: 105 GET /irc/getircstate (wait for connect)
+Test: 106 POST /irc/disconnect (Not socks5 proxy)
+Test: 107 GET /irc/getircstate (wait for disconnect)
+Test: 200 POST /irc/server (Socks5 Proxy server index set)
+Test: 201 POST /irc/connect (Socks5 Proxy connect to IRC)
+Test: 202 GET /irc/getircstate (Socks5 Proxy Check Address)
 Test: 500 POST /irc/disconnect
 Test: 501 GET /irc/getircstate (wait for disconnect)
 Test: 502 POST /terminate (shutdown server)
@@ -397,6 +456,17 @@ cookies will extend the cookie expiration with each request.
   SESSION_SET_ROLLING_COOKIE=false
   # Option 1 of 2
   SESSION_SET_ROLLING_COOKIE=true
+```
+
+The cookie expiration tests optional because evaluation of specific timeout 
+values require a specific predetermined cookie lifetime, in this case 8 seconds.
+Cookie expiration timeout will only be tested when SESSION_EXPIRE_SEC=8,
+otherwise cookie timeout testing is skipped without error.
+
+To enforce mandatory cookie expiration testing, otherwise throwing an error, set:
+
+```bash
+TESTENV_COOKIE_REQ_EXP_TEST="yes"
 ```
 
 ```txt

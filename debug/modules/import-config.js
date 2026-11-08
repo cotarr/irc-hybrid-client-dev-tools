@@ -40,17 +40,14 @@ testEnv.ircWebURL = '';
 if (process.env.TESTENV_WEB_URL) {
   testEnv.ircWebURL = process.env.TESTENV_WEB_URL;
 }
-
 testEnv.localUsername = '';
 if (process.env.TESTENV_WEB_USERNAME) {
   testEnv.localUsername = process.env.TESTENV_WEB_USERNAME;
 }
-
 testEnv.localPassword = '';
 if (process.env.TESTENV_WEB_PASSWORD) {
   testEnv.localPassword = process.env.TESTENV_WEB_PASSWORD;
 }
-
 testEnv.ircServerIndex = 0;
 if (process.env.TESTENV_IRC_SERVERINDEX) {
   testEnv.ircServerIndex = parseInt(process.env.TESTENV_IRC_SERVERINDEX);
@@ -75,6 +72,30 @@ testEnv.ircChannel = '#test';
 if (process.env.TESTENV_IRC_CHANNEL) {
   testEnv.ircChannel = process.env.TESTENV_IRC_CHANNEL;
 }
+testEnv.cookieRequireExpireTest = false;
+if (process.env.TESTENV_COOKIE_REQ_EXP_TEST && process.env.TESTENV_COOKIE_REQ_EXP_TEST.toLowerCase() === 'yes') {
+  testEnv.cookieRequireExpireTest = true;
+}
+testEnv.socks5RequireTest = false;
+if (process.env.TESTENV_SOCKS5_REQUIRE_TEST && process.env.TESTENV_SOCKS5_REQUIRE_TEST.toLowerCase() === 'yes') {
+  testEnv.socks5RequireTest = true;
+}
+// IRC server index of server that contains socks5 proxy
+testEnv.socks5ServerIndex = 1;
+if (process.env.TESTENV_SOCKS5_SERVERINDEX) {
+  testEnv.socks5ServerIndex = parseInt(process.env.TESTENV_SOCKS5_SERVERINDEX);
+}
+// Expected IRC client host/address when connecting direct without proxy 
+testEnv.socks5DirectHost = '';
+if (process.env.TESTENV_SOCKS5_DIRECT_HOST) {
+  testEnv.socks5DirectHost = process.env.TESTENV_SOCKS5_DIRECT_HOST;
+}
+// Expected Socks5 Proxy host/address when connecting via Socks5 Proxy
+testEnv.socks5ProxyHost = '';
+if (process.env.TESTENV_SOCKS5_PROXY_HOST) {
+  testEnv.socks5ProxyHost = process.env.TESTENV_SOCKS5_PROXY_HOST;
+}
+
 // console.log('testEnv', JSON.stringify(testEnv, null, 2));
 
 if ((testEnv.ircWebURL.length === 0) ||

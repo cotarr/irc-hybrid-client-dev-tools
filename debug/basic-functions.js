@@ -3,6 +3,8 @@
 // This script will execute an IRC network connect.
 //
 // Warning: These test will connect to an actual IRC server.
+// If socks5 proxy is configured, both direct and via proxy will be tested.
+//
 // To avoid getting k-lined on a major IRC network, these
 // tests should be run on a dedicated development IRC server.
 //
@@ -19,8 +21,8 @@ if (!fs.existsSync('./package.json')) {
 
 const {
   testEnv,
-  config
-  // servers
+  config,
+  servers
 } = require('./modules/import-config.js');
 
 const managedFetch = require('./modules/managed-fetch').managedFetch;
@@ -72,6 +74,46 @@ const setup = (chain) => {
   return Promise.resolve(chain);
 };
 
+/**
+ * Validate socks5 proxy configuration.
+ * @param {Object} chain - Data variables passed from promise to promise.
+ * @returns {Promise} resolving to chain object
+ */
+const validateTestParms = (chain) => {
+  return new Promise((resolve, reject) => {
+    if (config.proxy.enableSocks5Proxy) {
+      if (testEnv.ircServerIndex === testEnv.socks5ServerIndex) {
+        throw new Error("Bad test configuration. IRC server index and Socks5 Proxy index must be different");
+      }
+      if (testEnv.ircServerIndex >= servers.length) {
+        throw new Error("Bad test configuration. ircServerIndex exceeds array size");
+      }
+      if (testEnv.socks5ServerIndexServerIndex >= servers.length) {
+        throw new Error("Bad test configuration. socks5ServerIndex exceeds array size");
+      }
+      if (servers.serverArray[testEnv.ircServerIndex].proxy === true) {
+        throw new Error("Bad test configuration. The non-proxy server definition must be proxy: false");
+      }
+      if (servers.serverArray[testEnv.socks5ServerIndex].proxy === false) {
+        throw new Error("Bad test configuration. The proxy server definition must be proxy: true");
+      }
+      if (testEnv.socks5DirectHost.length < 1) {
+        throw new Error("Bad test configuration. TESTENV_SOCKS5_DIRECT_HOST is a required value");
+      }
+      if (testEnv.socks5ProxyHost.length < 1) {
+        throw new Error("Bad test configuration. TESTENV_SOCKS5_PROXY_HOST is a required value");
+      }
+    } else {
+      if (testEnv.socks5RequireTest) {
+        throw new Error('Bad test configuration. The socks5 proxy test is required by TESTENV_SOCKS5_REQUIRE_TEST=yes ' +
+          'conflicting with IRC_ENABLE_SOCKS5_PROXY=false in the web server .env configuration');
+      }
+    }
+    // if enableSocks5Proxy
+    resolve(chain);
+  });
+}
+
 //
 // Main Promise Chain
 //
@@ -84,7 +126,10 @@ const setup = (chain) => {
 // The modified chain object is returned by the resolved promise.
 //
 setup(chainObj)
-
+  // --------------------------------
+  // Check Socks5 Proxy Settings
+  // --------------------------------
+  .then((chain) => validateTestParms(chain))
   // -------------------------------
   // 10 GET /status (server is running)
   // In app.js
@@ -108,8 +153,6 @@ setup(chainObj)
     return Promise.resolve(chain);
   })
 
-
- 
 
   // -------------------------------
   // 50 GET /login - Get new nonce and CSRF token
@@ -312,7 +355,7 @@ setup(chainObj)
   // 105 GET /irc/getircstate (wait for connect)
   // -----------------------------------------------
   .then((chain) => {
-    chain.testDescription = '105 GET /irc/getircstate';
+    chain.testDescription = '105 GET /irc/getircstate (wait for connect)';
     chain.requestMethod = 'GET';
     chain.requestFetchURL = encodeURI(testEnv.ircWebURL + '/irc/getircstate');
     chain.requestAcceptType = 'application/json'
@@ -327,33 +370,206 @@ setup(chainObj)
     assert.strictEqual(chain.responseStatus, 200);
     console.log('\tExpect: ircConnected is true');  
     assert.ok(chain.responseRawData.ircConnected);
+    console.log('\tExpect: ircConnecting is false');  
+    assert.ok(!chain.responseRawData.ircConnecting);
     console.log('\tExpect: ircRegistered is true');  
     assert.ok(chain.responseRawData.ircRegistered);
     console.log('\tExpect: nickname is "' + testEnv.ircNickname + '"');
     assert.strictEqual(chain.responseRawData.nickName, testEnv.ircNickname);
+    if (config.proxy.enableSocks5Proxy) {
+      console.log('\tExpect: enableSocks5Proxy is true (Proxy Capable)');  
+      assert.ok(chain.responseRawData.enableSocks5Proxy);
+      console.log('\tExpect: ircProxy is false (Proxy Disabled)');  
+      assert.ok(!chain.responseRawData.ircProxy);
+      console.log('\tExpect: IRC connect host is "' + testEnv.socks5DirectHost + '" (Without proxy)');
+      assert.strictEqual(chain.responseRawData.connectHost.split('@')[1], testEnv.socks5DirectHost);
 
+    }
     return Promise.resolve(chain);
   })
 
+  // -----------------------------------------------
+  // 106 POST /irc/disconnect (Not socks5 proxy)
+  // -----------------------------------------------
+  .then((chain) => {
+    chain.testDescription = '106 POST /irc/disconnect (Not socks5 proxy)';
+    chain.requestMethod = 'POST';
+    chain.requestFetchURL = encodeURI(testEnv.ircWebURL + '/irc/disconnect');
+    chain.requestContentType = 'application/json';
+    chain.requestAcceptType = 'application/json'
+    chain.requestCsrfHeader = chain.parsedCsrfToken;
+    chain.requestBody = {};
+    if (!config.proxy.enableSocks5Proxy) {
+      chain.abortSleepTimer = true;
+      chain.abortManagedFetch = true;
+      chain.skipInlineTests = true;
+    }
+    return Promise.resolve(chain);
+  })
+  .then((chain) => managedFetch(chain))
+  .then((chain) => {
+    if (chain.skipInlineTests) {
+      delete chain.skipInlineTests;
+      return Promise.resolve(chain);
+    } else {
+      logRequest(chain);
+      // console.log(JSON.stringify(chain.responseRawData, null, 2));
+      console.log('\tExpect: status === 200');
+      assert.strictEqual(chain.responseStatus, 200);
 
+      return Promise.resolve(chain);
+    }
+  })
 
   // -----------------------------------------------
-  // 104 POST /irc/message ()
+  // 107 GET /irc/getircstate (wait for disconnect)
   // -----------------------------------------------
-  // .then((chain) => {
-  //   chain.testDescription = '104 POST /irc/message ()';
-  //   chain.requestMethod = 'POST';
-  //   chain.requestFetchURL = encodeURI(testEnv.ircWebURL + '/irc/message');
-  //   chain.requestContentType = 'application/json';
-  //   chain.requestAcceptType = 'application/json'
-  //   chain.requestCsrfHeader = chain.parsedCsrfToken;
-  //   chain.requestBody = {
-  //     message: "MOTD"
-  //   };
-  //   return Promise.resolve(chain);
-  // })
-  // .then((chain) => managedFetch(chain))
-  // .then((chain) => validateRequestFail(chain, 403))
+  .then((chain) => {
+    chain.testDescription = '107 GET /irc/getircstate (wait for disconnect)';
+    chain.requestMethod = 'GET';
+    chain.requestFetchURL = encodeURI(testEnv.ircWebURL + '/irc/getircstate');
+    chain.requestAcceptType = 'application/json'
+    if (!config.proxy.enableSocks5Proxy) {
+      chain.abortSleepTimer = true;
+      chain.abortManagedFetch = true;
+      chain.skipInlineTests = true;
+    }
+    return Promise.resolve(chain);
+  })
+  .then((chain) => sleep(chain, 4, 'Delay - Waiting to disconnect'))
+  .then((chain) => managedFetch(chain))
+  .then((chain) => {
+    if (chain.skipInlineTests) {
+      delete chain.skipInlineTests;
+      return Promise.resolve(chain);
+    } else {
+      logRequest(chain);
+      // console.log(JSON.stringify(chain.responseRawData, null, 2));
+      console.log('\tExpect: status === 200');
+      assert.strictEqual(chain.responseStatus, 200);
+      console.log('\tExpect: ircConnected is false');  
+      assert.ok(!chain.responseRawData.ircConnected);
+      return Promise.resolve(chain);
+    }
+  })
+
+  // -----------------------------------------------
+  // 200 POST /irc/server (Socks5 Proxy server index set)
+  // -----------------------------------------------
+  .then((chain) => {
+    chain.testDescription = '200 POST /irc/server (Socks5 Proxy server index set)';
+    chain.requestMethod = 'POST';
+    chain.requestFetchURL = encodeURI(testEnv.ircWebURL + '/irc/server');
+    chain.requestContentType = 'application/json';
+    chain.requestAcceptType = 'application/json'
+    chain.requestCsrfHeader = chain.parsedCsrfToken;
+    chain.requestBody = {
+      index: testEnv.socks5ServerIndex
+    };
+    if (!config.proxy.enableSocks5Proxy) {
+      chain.abortManagedFetch = true;
+      chain.skipInlineTests = true;
+    }
+    return Promise.resolve(chain);
+  })
+  .then((chain) => managedFetch(chain))
+  .then((chain) => {
+    if (chain.skipInlineTests) {
+      delete chain.skipInlineTests;
+      return Promise.resolve(chain);
+    } else {
+      logRequest(chain);
+      // console.log(JSON.stringify(chain.responseRawData, null, 2));
+      console.log('\tExpect: status === 200');
+      assert.strictEqual(chain.responseStatus, 200);
+      console.log('\tExpect: No errors');
+      assert.ok(!chain.responseRawData.error);
+      console.log('\tExpect: index is "' + testEnv.ircServerIndex + '"');
+      assert.strictEqual(chain.responseRawData.index, testEnv.socks5ServerIndex);
+      return Promise.resolve(chain);
+    }
+  })
+
+  // -----------------------------------------------
+  // 201 POST /irc/connect (Socks5 Proxy connect to IRC)
+  // -----------------------------------------------
+  .then((chain) => {
+    chain.testDescription = '201 POST /irc/connect (Socks5 Proxy connect to IRC)';
+    chain.requestMethod = 'POST';
+    chain.requestFetchURL = encodeURI(testEnv.ircWebURL + '/irc/connect');
+    chain.requestContentType = 'application/json';
+    chain.requestAcceptType = 'application/json'
+    chain.requestCsrfHeader = chain.parsedCsrfToken;
+    chain.requestBody = {
+      "nickName": testEnv.ircNickname,
+      "realName": testEnv.ircRealname,
+      "userMode": testEnv.ircConnectMode
+    };
+    if (!config.proxy.enableSocks5Proxy) {
+      chain.abortManagedFetch = true;
+      chain.skipInlineTests = true;
+    }
+    return Promise.resolve(chain);
+  })
+  .then((chain) => managedFetch(chain))
+  .then((chain) => {
+    if (chain.skipInlineTests) {
+      delete chain.skipInlineTests;
+      return Promise.resolve(chain);
+    } else {
+      logRequest(chain);
+      // console.log(JSON.stringify(chain.responseRawData, null, 2));
+      console.log('\tExpect: status === 200');
+      assert.strictEqual(chain.responseStatus, 200);
+      console.log('\tExpect: No errors');
+      assert.ok(!chain.responseRawData.error);
+      return Promise.resolve(chain);
+    }
+  })
+
+  // -----------------------------------------------
+  // 202 GET /irc/getircstate (Socks5 Proxy Check Address)
+  // -----------------------------------------------
+  .then((chain) => {
+    chain.testDescription = '202 GET /irc/getircstate (Socks5 Proxy Check Address)';
+    chain.requestMethod = 'GET';
+    chain.requestFetchURL = encodeURI(testEnv.ircWebURL + '/irc/getircstate');
+    chain.requestAcceptType = 'application/json'
+    if (!config.proxy.enableSocks5Proxy) {
+      chain.abortSleepTimer = true;
+      chain.abortManagedFetch = true;
+      chain.skipInlineTests = true;
+    }
+    return Promise.resolve(chain);
+  })
+  .then((chain) => sleep(chain, testEnv.ircRegisterDelay, 'Delay - Waiting for host name lookup, ident lookup'))
+  .then((chain) => managedFetch(chain))
+  .then((chain) => {
+    if (chain.skipInlineTests) {
+      delete chain.skipInlineTests;
+      return Promise.resolve(chain);
+    } else {
+      logRequest(chain);
+      // console.log(JSON.stringify(chain.responseRawData, null, 2));
+      console.log('\tExpect: status === 200');
+      assert.strictEqual(chain.responseStatus, 200);
+      console.log('\tExpect: ircConnected is true');  
+      assert.ok(chain.responseRawData.ircConnected);
+      console.log('\tExpect: ircConnecting is false');  
+      assert.ok(!chain.responseRawData.ircConnecting);
+      console.log('\tExpect: ircRegistered is true');  
+      assert.ok(chain.responseRawData.ircRegistered);
+      console.log('\tExpect: nickname is "' + testEnv.ircNickname + '"');
+      assert.strictEqual(chain.responseRawData.nickName, testEnv.ircNickname);
+      console.log('\tExpect: enableSocks5Proxy is true (Proxy Capable)');  
+      assert.ok(chain.responseRawData.enableSocks5Proxy);
+      console.log('\tExpect: ircProxy is true (Proxy Enabled)');  
+      assert.ok(chain.responseRawData.ircProxy);
+      console.log('\tExpect: IRC connect host is "' + testEnv.socks5ProxyHost + '" (via Proxy)');
+      assert.strictEqual(chain.responseRawData.connectHost.split('@')[1], testEnv.socks5ProxyHost);
+      return Promise.resolve(chain);
+    }
+  })
 
   // -----------------------------------------------
   // 500 POST /irc/disconnect

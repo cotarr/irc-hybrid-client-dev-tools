@@ -95,6 +95,23 @@ const setup = (chain) => {
   return Promise.resolve(chain);
 };
 
+/**
+ * Validate cookie test configuration.
+ * @param {Object} chain - Data variables passed from promise to promise.
+ * @returns {Promise} resolving to chain object
+ */
+const validateTestParams = (chain) => {
+  return new Promise((resolve, reject) => {
+    if (testEnv.cookieRequireExpireTest) {
+      if (config.session.ttl !== 8) {
+        throw new Error('Bad test configuration. The cookie expiration test required by TESTENV_COOKIE_REQ_EXP_TEST=yes. ' +
+          'Test of cookie expiration requires config.session.ttl = 8 seconds');
+      }
+    }
+    resolve(chain);
+  });
+}
+
 //
 // Main Promise Chain
 //
@@ -107,8 +124,8 @@ const setup = (chain) => {
 // The modified chain object is returned by the resolved promise.
 //
 setup(chainObj)
-
-// -------------------------------
+  .then((chain) => validateTestParams(chain))
+  // -------------------------------
   // 10 GET /status (server is running)
   // In app.js
   // -------------------------------
