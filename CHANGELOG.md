@@ -2,9 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [v3.0.18](https://github.com/cotarr/irc-hybrid-client-dev-tools/releases/tag/v3.0.18) 2026-12-05
+
+In response to an npm audit warning, npm package updates were installed using `npm audit` and `npm audit fix`. This resulted in installation of npm package terser@5.51.4. Terser version 5.51.4 introduced changes in the way Gulp with gulp-uglify-es and terser generate minified javascript in the production build image.
+
+This impacts javascript arrow functions where the input parameter to the arrow function is a javascript variable name wrapped in parenthesis. In previous version, the javascript was parsed and regenerated in a manner where the parenthesis were re-positioned to wrap the entire arrow function instead of wrapping the input parameter. After updating terser@5.51.4, the parenthesis are remove entirely.
+
+The impact of this change is assessed and documented in the CHANGELOG.md of the irc-hybrid-client Version v2.3.3 2026-12-05.
 
 ## [v3.0.17](https://github.com/cotarr/irc-hybrid-client-dev-tools/releases/tag/v3.0.17) 2026-11-08
 
