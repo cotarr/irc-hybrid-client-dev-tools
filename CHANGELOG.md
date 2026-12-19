@@ -2,7 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v3.0.19](https://github.com/cotarr/irc-hybrid-client-dev-tools/releases/tag/v3.0.19) 2026-12-19
+
 - Run npm audit fix to clear npm audit warning
+- Fix error is test message.
 
 ## [v3.0.18](https://github.com/cotarr/irc-hybrid-client-dev-tools/releases/tag/v3.0.18) 2026-12-05
 
