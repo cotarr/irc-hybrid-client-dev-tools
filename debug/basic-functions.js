@@ -484,7 +484,7 @@ setup(chainObj)
       assert.strictEqual(chain.responseStatus, 200);
       console.log('\tExpect: No errors');
       assert.ok(!chain.responseRawData.error);
-      console.log('\tExpect: index is "' + testEnv.ircServerIndex + '"');
+      console.log('\tExpect: index is "' + testEnv.socks5ServerIndex + '"');
       assert.strictEqual(chain.responseRawData.index, testEnv.socks5ServerIndex);
       return Promise.resolve(chain);
     }
